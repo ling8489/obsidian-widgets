@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="theme-dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Obsidian 热力图</title>
+<style>
+  :root {
+    --bg: #eff1f5; --card: #e6e9ef; --text: #4c4f69;
+    --sub: #6c6f85; --border: #dce0e8; --accent: #1e66f5;
+    --tooltip-bg: #4c4f69; --tooltip-text: #eff1f5;
+    color-scheme: light;
+  }
+  html.theme-dark {
+    --bg: #3d4448; --card: #363c3f; --text: #e3e6e8;
+    --sub: #868b91; --border: #4b5358; --accent: #82a6ca;
+    --tooltip-bg: #e3e6e8; --tooltip-text: #3d4448;
+    color-scheme: dark;
+  }
+
+  /* 调色板 */
+  :root[data-palette="多彩"] { --l1: #5b5ea6; --l2: #4d9eff; --l3: #ffd93d; --l4: #ff6b6b; }
+  html.theme-dark[data-palette="多彩"] { --l1: #5b5ea6; --l2: #4d9eff; --l3: #ffd93d; --l4: #ff6b6b; }
+  :root[data-palette="极光"] { --l1: #c8dce8; --l2: #a3c4fa; --l3: #cbb4f5; --l4: #f0a5ca; }
+  html.theme-dark[data-palette="极光"] { --l1: #2d4a5c; --l2: #3b82f6; --l3: #8b5cf6; --l4: #ec4899; }
+  :root[data-palette="暖阳"] { --l1: #e8d5c8; --l2: #f5c26a; --l3: #fad48a; --l4: #f7a5a5; }
+  html.theme-dark[data-palette="暖阳"] { --l1: #5c3d2e; --l2: #d97706; --l3: #f59e0b; --l4: #ef4444; }
+  :root[data-palette="霓虹"] { --l1: #ddd6fe; --l2: #bda5f5; --l3: #a5f3fc; --l4: #a7f3d0; }
+  html.theme-dark[data-palette="霓虹"] { --l1: #4c1d95; --l2: #7c3aed; --l3: #06b6d4; --l4: #10b981; }
+  :root[data-palette="森林"] { --l1: #9be9a8; --l2: #40c463; --l3: #30a14e; --l4: #216e39; }
+  html.theme-dark[data-palette="森林"] { --l1: #0e4429; --l2: #006d32; --l3: #26a641; --l4: #39d353; }
+  :root[data-palette="浆果"] { --l1: #ddd6fe; --l2: #fecaca; --l3: #fed7aa; --l4: #fef08a; }
+  html.theme-dark[data-palette="浆果"] { --l1: #6d28d9; --l2: #e11d48; --l3: #f97316; --l4: #fbbf24; }
+  :root[data-palette="Catppuccin"] { --l1: #bcc0cc; --l2: #1e66f5; --l3: #8839ef; --l4: #df8e1d; }
+  html.theme-dark[data-palette="Catppuccin"] { --l1: #45475a; --l2: #89b4fa; --l3: #cba6f7; --l4: #f9e2af; }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  ::-webkit-scrollbar { width:6px; height:6px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+  ::-webkit-scrollbar-thumb:hover { background:var(--sub); }
+  * { scrollbar-width:thin; scrollbar-color:var(--border) transparent; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background:var(--bg); color:var(--text);
+    padding:16px; min-height:100vh;
+    transition: background .3s, color .3s;
+  }
+  .container { width:100%; }
+
+  .header {
+    display:flex; align-items:flex-start; justify-content:space-between;
+    margin-bottom:12px; gap:8px;
+  }
+  .header-left h1 { font-size:clamp(15px,3vw,22px); font-weight:600; }
+  .header-left .sub { color:var(--sub); font-size:clamp(11px,2vw,13px); margin-top:2px; }
+  .header-actions { display:flex; gap:6px; flex-shrink:0; }
+  .icon-btn {
+    width:32px; height:32px;
+    border:1px solid var(--border); border-radius:8px;
+    background:var(--card); color:var(--text);
+    font-size:16px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition:background .2s;
+  }
+  .icon-btn:hover { border-color:var(--sub); }
+
+  /* Palette dropdown */
+  .palette-picker { position:relative; }
+  .palette-dropdown {
+    display:none; position:absolute; right:0; top:100%; margin-top:4px;
+    background:var(--card); border:1px solid var(--border);
+    border-radius:10px; padding:6px; z-index:50; min-width:140px;
+    box-shadow:0 8px 24px rgba(0,0,0,.4);
+  }
+  .palette-dropdown.open { display:block; }
+  .palette-option {
+    display:flex; align-items:center; gap:8px; padding:7px 10px;
+    border-radius:6px; cursor:pointer; font-size:13px; transition:background .15s;
+  }
+  .palette-option:hover { background:var(--border); }
+  .palette-option.active { font-weight:600; }
+  .palette-swatches { display:flex; gap:2px; }
+  .palette-swatches span { width:10px; height:10px; border-radius:2px; }
+
+  .card {
+    background:var(--card); border:1px solid var(--border);
+    border-radius:10px; padding:clamp(12px,2vw,24px); transition:background .3s;
+  }
+  .card+.card { margin-top:10px; }
+
+  .graph-wrap { overflow-x:auto; }
+  .graph-inner { display:flex; }
+  .y-labels {
+    display:flex; flex-direction:column; gap:2px;
+    font-size:10px; color:var(--sub); padding-right:4px;
+  }
+  .y-labels span { display:flex; align-items:center; height:var(--cell-size,14px); }
+  .graph { display:flex; gap:2px; flex:1; }
+  .week { display:flex; flex-direction:column; gap:2px; flex:1; }
+  .week:empty { flex:0; }
+  .cell {
+    aspect-ratio:1; width:100%; border-radius:2px; background:transparent;
+    cursor:pointer; transition:transform .15s, opacity .2s;
+  }
+  .cell:hover { transform:scale(1.5); z-index:2; }
+  .cell.l0 { background:transparent; }
+  .cell.l1 { background:var(--l1); }
+  .cell.l2 { background:var(--l2); }
+  .cell.l3 { background:var(--l3); }
+  .cell.l4 { background:var(--l4); }
+
+  .months {
+    display:flex; gap:2px; margin-bottom:4px; padding-left:28px;
+    font-size:10px; color:var(--sub);
+  }
+  .months span { flex:1; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+  .legend {
+    display:flex; align-items:center; gap:4px;
+    justify-content:flex-end; margin-top:8px; font-size:11px; color:var(--sub);
+  }
+  .legend .cell { width:12px; aspect-ratio:1; cursor:default; }
+  .legend .cell:hover { transform:none; }
+
+  .tooltip {
+    display:none; position:fixed;
+    background:var(--tooltip-bg); color:var(--tooltip-text);
+    font-size:12px; padding:5px 9px; border-radius:6px;
+    white-space:nowrap; pointer-events:none; z-index:100;
+    box-shadow:0 4px 12px rgba(0,0,0,.5); transform:translate(-50%,-105%);
+  }
+  .tooltip.show { display:block; }
+
+  .stats {
+    display:grid; grid-template-columns:repeat(4,1fr);
+    gap:8px; margin-top:14px; padding-top:12px; border-top:1px solid var(--border);
+  }
+  .stat-item { text-align:center; min-width:0; }
+  .stat-item .num { font-size:clamp(16px,3vw,22px); font-weight:700; line-height:1.2; }
+  .stat-item .label { font-size:clamp(10px,1.5vw,12px); color:var(--sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+  .card-title { font-size:clamp(13px,2vw,15px); font-weight:600; margin-bottom:10px; }
+  .day-breakdown { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+  .day-bar { text-align:center; padding:clamp(4px,1vw,8px) 2px; border-radius:6px; }
+  .day-bar .day-name { font-size:10px; color:var(--sub); }
+  .day-bar .day-count { font-size:clamp(12px,2vw,16px); font-weight:600; margin-top:1px; }
+
+  @media (max-width:500px) {
+    body { padding:8px; }
+    .card { border-radius:8px; padding:10px; }
+    .stats { grid-template-columns:repeat(2,1fr); gap:6px; }
+    .day-breakdown { gap:4px; }
+    .day-bar { padding:3px 2px; border-radius:4px; }
+    .months { padding-left:22px; font-size:9px; }
+    .y-labels { font-size:9px; padding-right:2px; }
+    .legend { margin-top:6px; font-size:10px; }
+    .legend .cell { width:10px; }
+    .icon-btn { width:28px; height:28px; font-size:14px; }
+  }
+  @media (max-width:360px) {
+    .day-breakdown { grid-template-columns:repeat(4,1fr); }
+    .stats { gap:4px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="header-left">
+      <h1>Obsidian 热力图</h1>
+      <div class="sub">基于文件修改时间的笔记活跃度</div>
+    </div>
+    <div class="header-actions">
+      <div class="palette-picker">
+        <button class="icon-btn" id="paletteBtn" title="切换配色">🎨</button>
+        <div class="palette-dropdown" id="paletteDropdown"></div>
+      </div>
+      <button class="icon-btn" id="themeToggle" title="切换主题">🌙</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="months" id="monthLabels"></div>
+    <div class="graph-inner">
+      <div class="y-labels">
+        <span>一</span><span></span><span>三</span><span></span><span>五</span><span></span><span></span>
+      </div>
+      <div class="graph-wrap" id="graphWrap">
+        <div class="graph" id="heatmap"></div>
+      </div>
+    </div>
+    <div class="legend">
+      <span>少</span>
+      <div class="cell l0"></div>
+      <div class="cell l1"></div>
+      <div class="cell l2"></div>
+      <div class="cell l3"></div>
+      <div class="cell l4"></div>
+      <span>多</span>
+    </div>
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📅 每日活跃分布</div>
+    <div id="dayBreakdown" class="day-breakdown"></div>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip">
+  <div class="date-label"></div>
+  <div class="count-label"></div>
+</div>
+
+<script>
+// ===== 配色方案 =====
+const PALETTES = {
+  "多彩":{dark:{l1:"#5b5ea6",l2:"#4d9eff",l3:"#ffd93d",l4:"#ff6b6b"},light:{l1:"#5b5ea6",l2:"#4d9eff",l3:"#ffd93d",l4:"#ff6b6b"}},
+  "极光":{dark:{l1:"#2d4a5c",l2:"#3b82f6",l3:"#8b5cf6",l4:"#ec4899"},light:{l1:"#c8dce8",l2:"#a3c4fa",l3:"#cbb4f5",l4:"#f0a5ca"}},
+  "暖阳":{dark:{l1:"#5c3d2e",l2:"#d97706",l3:"#f59e0b",l4:"#ef4444"},light:{l1:"#e8d5c8",l2:"#f5c26a",l3:"#fad48a",l4:"#f7a5a5"}},
+  "霓虹":{dark:{l1:"#4c1d95",l2:"#7c3aed",l3:"#06b6d4",l4:"#10b981"},light:{l1:"#ddd6fe",l2:"#bda5f5",l3:"#a5f3fc",l4:"#a7f3d0"}},
+  "森林":{dark:{l1:"#0e4429",l2:"#006d32",l3:"#26a641",l4:"#39d353"},light:{l1:"#9be9a8",l2:"#40c463",l3:"#30a14e",l4:"#216e39"}},
+  "浆果":{dark:{l1:"#6d28d9",l2:"#e11d48",l3:"#f97316",l4:"#fbbf24"},light:{l1:"#ddd6fe",l2:"#fecaca",l3:"#fed7aa",l4:"#fef08a"}},
+  "Catppuccin":{dark:{l1:"#45475a",l2:"#89b4fa",l3:"#cba6f7",l4:"#f9e2af"},light:{l1:"#bcc0cc",l2:"#1e66f5",l3:"#8839ef",l4:"#df8e1d"}}
+};
+const PALETTE_NAMES = Object.keys(PALETTES);
+const SWATCH = {"多彩":["#5b5ea6","#4d9eff","#ffd93d","#ff6b6b"],"极光":["#2d4a5c","#3b82f6","#8b5cf6","#ec4899"],"暖阳":["#5c3d2e","#d97706","#f59e0b","#ef4444"],"霓虹":["#4c1d95","#7c3aed","#06b6d4","#10b981"],"森林":["#0e4429","#006d32","#26a641","#39d353"],"浆果":["#6d28d9","#e11d48","#f97316","#fbbf24"],"Catppuccin":["#45475a","#89b4fa","#cba6f7","#f9e2af"]};
+
+// ===== 主题 & 调色板 =====
+(function() {
+  const THEME_KEY = 'lily-heatmap-theme';
+  const PAL_KEY  = 'lily-heatmap-palette';
+  const html = document.documentElement;
+  const themeBtn = document.getElementById('themeToggle');
+  const paletteBtn = document.getElementById('paletteBtn');
+  const dropdown = document.getElementById('paletteDropdown');
+
+  function setTheme(mode) {
+    html.classList.remove('theme-dark','theme-light');
+    if (mode === 'dark') html.classList.add('theme-dark');
+    else if (mode === 'light') html.classList.add('theme-light');
+    localStorage.setItem(THEME_KEY, mode);
+    themeBtn.textContent = mode === 'dark' ? '🌙' : '☀️';
+  }
+
+  function applyPalette(name, theme) {
+    const p = PALETTES[name];
+    if (!p) return;
+    const c = p[theme] || p.dark;
+    const root = html.style;
+    root.setProperty('--l1', c.l1);
+    root.setProperty('--l2', c.l2);
+    root.setProperty('--l3', c.l3);
+    root.setProperty('--l4', c.l4);
+    html.setAttribute('data-palette', name);
+    localStorage.setItem(PAL_KEY, name);
+    updateDropdown(name);
+    // 重绘图例
+    document.querySelectorAll('.legend .cell').forEach((el, i) => {
+      if (i > 0) el.style.background = c[`l${i}`];
+    });
+  }
+
+  function updateDropdown(active) {
+    dropdown.innerHTML = PALETTE_NAMES.map(n =>
+      `<div class="palette-option${n===active?' active':''}" data-name="${n}">
+        <span style="flex:1">${n}</span>
+        <div class="palette-swatches">${SWATCH[n].map(c=>`<span style="background:${c}"></span>`).join('')}</div>
+      </div>`
+    ).join('');
+  }
+
+  // 从 localStorage 恢复
+  const savedTheme = localStorage.getItem(THEME_KEY) || 'dark';
+  const savedPal = localStorage.getItem(PAL_KEY) || 'Catppuccin';
+  setTheme(savedTheme);
+  applyPalette(savedPal, savedTheme);
+
+  // 事件
+  themeBtn.addEventListener('click', () => {
+    const cur = html.classList.contains('theme-dark') ? 'dark' : 'light';
+    const next = cur === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    applyPalette(localStorage.getItem(PAL_KEY) || 'Catppuccin', next);
+  });
+
+  paletteBtn.addEventListener('click', (e) => { e.stopPropagation(); dropdown.classList.toggle('open'); });
+  document.addEventListener('click', () => dropdown.classList.remove('open'));
+  dropdown.addEventListener('click', (e) => {
+    const opt = e.target.closest('.palette-option');
+    if (!opt) return;
+    const name = opt.dataset.name;
+    const theme = html.classList.contains('theme-dark') ? 'dark' : 'light';
+    applyPalette(name, theme);
+    dropdown.classList.remove('open');
+  });
+})();
+
+// ===== 数据 =====
+const DATA = {"2026-04-30":5,"2026-05-05":313,"2026-05-06":6,"2026-05-07":4,"2026-05-08":1,"2026-05-09":25,"2026-05-11":2,"2026-05-12":2};
+const DAY_MS=86400000, today=new Date(), start=new Date(2026,0,1), end=new Date(today.getFullYear(),today.getMonth(),today.getDate());
+function toDateStr(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function getLevel(c){if(c===0)return 0;if(c<=2)return 1;if(c<=6)return 2;if(c<=15)return 3;return 4;}
+
+const weeks=[];
+let cur=new Date(start);
+cur.setDate(cur.getDate()+(cur.getDay()===0?-6:1-cur.getDay()));
+while(cur<=end){const w=[];for(let i=0;i<7;i++){w.push(new Date(cur));cur.setDate(cur.getDate()+1)}weeks.push(w);}
+
+function setCellSize(){
+  const wrap=document.getElementById('graphWrap');if(!wrap)return;
+  const cell=Math.max(6,Math.min(16,(wrap.clientWidth-(weeks.length-1)*2)/weeks.length));
+  document.documentElement.style.setProperty('--cell-size',cell+'px');
+  document.querySelectorAll('.cell').forEach(c=>c.style.width=cell+'px');
+}
+
+const heatmap=document.getElementById('heatmap'),tooltip=document.getElementById('tooltip');
+let total=0,active=0;const maxC=Math.max(...Object.values(DATA),1),dayT=[0,0,0,0,0,0,0];
+
+weeks.forEach(w=>{
+  const col=document.createElement('div');col.className='week';
+  w.forEach(d=>{
+    const ds=toDateStr(d),c=DATA[ds]||0,lv=getLevel(c);
+    total+=c;if(c>0)active++;
+    if(d>=start&&d<=end)dayT[d.getDay()===0?6:d.getDay()-1]+=c;
+    const cell=document.createElement('div');
+    cell.className='cell l'+lv;
+    if(d>end||d<start)cell.style.opacity='0.12';
+    cell.addEventListener('mouseenter',()=>{
+      const r=cell.getBoundingClientRect();
+      tooltip.querySelector('.date-label').textContent=ds;
+      tooltip.querySelector('.count-label').textContent=c>0?c+' 篇笔记':'无活动';
+      tooltip.style.left=(r.left+r.width/2)+'px';tooltip.style.top=(r.top-10)+'px';
+      tooltip.classList.add('show');
+    });
+    cell.addEventListener('mouseleave',()=>tooltip.classList.remove('show'));
+    col.appendChild(cell);
+  });
+  heatmap.appendChild(col);
+});
+
+const ml=document.getElementById('monthLabels'),months=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'],seen=new Set();
+weeks.forEach(w=>{const d=w[0],m=d.getMonth();ml.innerHTML+=seen.has(m)||d.getFullYear()!==2026?'<span></span>':(seen.add(m),'<span>'+months[m]+'</span>');});
+
+document.getElementById('stats').innerHTML=
+  `<div class="stat-item"><div class="num">${total}</div><div class="label">笔记总数</div></div>
+   <div class="stat-item"><div class="num">${active}</div><div class="label">活跃天数</div></div>
+   <div class="stat-item"><div class="num">${Math.ceil((end-start)/DAY_MS)}</div><div class="label">覆盖天数</div></div>
+   <div class="stat-item"><div class="num">${maxC}</div><div class="label">单日最高</div></div>`;
+
+const dn=['周一','周二','周三','周四','周五','周六','周日'],bd=document.getElementById('dayBreakdown');
+dayT.forEach((c,i)=>{const lv=getLevel(c);const b=document.createElement('div');b.className='day-bar';b.style.background=c>0?`var(--l${lv})`:'transparent';b.innerHTML=`<div class="day-count">${c}</div><div class="day-name">${dn[i]}</div>`;bd.appendChild(b);});
+
+setCellSize();
+const ro=new ResizeObserver(()=>setCellSize());ro.observe(document.getElementById('graphWrap'));
+window.addEventListener('resize',setCellSize);
+</script>
+</body>
+</html>

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  :root {
+    --bg: #eff1f5;
+    --text: #4c4f69;  --sub: #6c6f85;
+    --track: rgba(76,79,105,.12);
+    --y: #c4a88c; --m: #8a9bb0; --w: #8aa890; --d: #9a8db0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #3d4448;
+      --text: #e3e6e8;  --sub: #868b91;
+      --track: rgba(227,230,232,.12);
+      --y: #c4a88c; --m: #8a9bb0; --w: #8aa890; --d: #9a8db0;
+    }
+  }
+  html.theme-dark {
+    --bg: #3d4448;
+    --text: #e3e6e8;  --sub: #868b91;
+    --track: rgba(227,230,232,.12);
+    color-scheme: dark;
+  }
+  html.theme-light {
+    --bg: #eff1f5;
+    --text: #4c4f69;  --sub: #6c6f85;
+    --track: rgba(76,79,105,.12);
+    color-scheme: light;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body {
+    background: var(--bg);
+    width: 100%; height: 100%;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    user-select: none; -webkit-font-smoothing: antialiased;
+    color: var(--text);
+    gap: 0;
+  }
+
+  .outer {
+    position: relative;
+    width: 100vmin;
+    aspect-ratio: 1;
+    flex-shrink: 1;
+    min-height: 0;
+  }
+
+  svg {
+    display: block; width: 100%; height: 100%;
+    transform: rotate(-90deg);
+  }
+
+  circle.track { fill: none; stroke: var(--track); }
+  circle.ring  {
+    fill: none; stroke-linecap: round;
+    transition: stroke-dashoffset 1.2s ease;
+  }
+
+  .center {
+    position: absolute;
+    top: 28%; left: 28%; right: 28%; bottom: 28%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+  }
+
+  .date-top {
+    font-size: clamp(8px, 1.4vmin, 13px);
+    color: var(--sub); font-weight: 500; letter-spacing: .3px;
+  }
+  .day-huge {
+    font-size: clamp(32px, 8vmin, 72px);
+    font-weight: 200; line-height: 1; margin: 2px 0 4px;
+  }
+  .time-row {
+    font-size: clamp(10px, 1.8vmin, 16px);
+    color: var(--sub); font-weight: 500; letter-spacing: .4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .quote {
+    margin-top: 5px;
+    font-size: clamp(8px, 1.2vmin, 11px);
+    color: var(--sub); opacity: .65; line-height: 1.3;
+    max-width: 95%;
+  }
+  .legend {
+    display: flex; gap: 12px; justify-content: center;
+    font-size: clamp(8px, 1.2vmin, 11px); color: var(--sub);
+    padding-top: 4px;
+  }
+  .legend span { display: flex; align-items: center; gap: 4px; }
+  .legend .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+
+  .theme-btn {
+    position: fixed; top: 6px; right: 10px;
+    font-size: 14px; background: none; border: none;
+    cursor: pointer; opacity: .5; padding: 2px 4px; z-index: 10;
+  }
+  .theme-btn:hover { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="outer">
+  <svg viewBox="0 0 320 320">
+    <!-- Year r=149 C=936 -->
+    <circle class="track" cx="160" cy="160" r="149" stroke-width="5"/>
+    <circle class="ring" id="ry" cx="160" cy="160" r="149" stroke-width="5"
+            stroke="var(--y)" stroke-dasharray="936" stroke-dashoffset="936"/>
+
+    <!-- Month r=134 C=842 -->
+    <circle class="track" cx="160" cy="160" r="134" stroke-width="5"/>
+    <circle class="ring" id="rm" cx="160" cy="160" r="134" stroke-width="5"
+            stroke="var(--m)" stroke-dasharray="842" stroke-dashoffset="842"/>
+
+    <!-- Week r=119 C=748 -->
+    <circle class="track" cx="160" cy="160" r="119" stroke-width="5"/>
+    <circle class="ring" id="rw" cx="160" cy="160" r="119" stroke-width="5"
+            stroke="var(--w)" stroke-dasharray="748" stroke-dashoffset="748"/>
+
+    <!-- Day r=104 C=653 -->
+    <circle class="track" cx="160" cy="160" r="104" stroke-width="5"/>
+    <circle class="ring" id="rd" cx="160" cy="160" r="104" stroke-width="5"
+            stroke="var(--d)" stroke-dasharray="653" stroke-dashoffset="653"/>
+  </svg>
+
+  <div class="center">
+    <div class="date-top" id="date">2026年5月7日 周三</div>
+    <div class="day-huge" id="daynum">7</div>
+    <div class="time-row" id="time">00:00:00</div>
+    <div class="quote" id="quote"></div>
+  </div>
+</div>
+
+<div class="legend">
+  <span><i class="dot" style="background:var(--y)"></i>年</span>
+  <span><i class="dot" style="background:var(--m)"></i>月</span>
+  <span><i class="dot" style="background:var(--w)"></i>周</span>
+  <span><i class="dot" style="background:var(--d)"></i>日</span>
+</div>
+
+<button class="theme-btn" id="themeBtn" title="切换主题">🌓</button>
+
+<script>
+  const THEME_KEY = 'lily-calendar-theme';
+  let current;
+  try { current = localStorage.getItem(THEME_KEY) || 'auto'; } catch(e) { current = 'auto'; }
+  function applyTheme(m) {
+    const h = document.documentElement;
+    h.classList.remove('theme-light','theme-dark');
+    if (m==='light') h.classList.add('theme-light');
+    else if (m==='dark') h.classList.add('theme-dark');
+  }
+  applyTheme(current);
+  document.getElementById('themeBtn').addEventListener('click', function(){
+    if (current==='auto') current='dark';
+    else if (current==='dark') current='light';
+    else current='auto';
+    applyTheme(current);
+    try { localStorage.setItem(THEME_KEY, current); } catch(e) {}
+    const icons = { auto:'🌓', dark:'🌙', light:'☀️' };
+    this.textContent = icons[current];
+  });
+  document.getElementById('themeBtn').textContent = { auto:'🌓', dark:'🌙', light:'☀️' }[current];
+
+  // ── Data ──
+  const wk = ['日','一','二','三','四','五','六'];
+  const quotes = [
+    "只要不失去你的崇高，整个世界都会为你敞开。","旅行者，今天的风带来了新的故事。",
+    "风向会转变的，总有一天会吹向更光明的地方。","在黎明到来之前，需要有人稍微照亮黑暗。",
+    "若你困于无风之地，我将为你奏响高天之歌。","今日事今日毕，明日还有新的冒险。",
+    "总会有地上的生灵，敢于直面雷霆的微光。","此身乃无价之珍宝，当以全力守护。",
+    "心有所向，日复一日，必有精进。","今天也是充满希望的一天！",
+    "不管前方的路有多苦，都比站在原地更接近幸福。","你若盛开，蝴蝶自来。",
+    "最暗的夜才会看见最美的星光。","休息是为了走更远的路，喝杯茶再出发吧。",
+    "每一个伟大的旅程，都从脚下这一步开始。","生活明朗，万物可爱，人间值得。",
+    "长风破浪会有时，直挂云帆济沧海。","天动万象，地列千峰。",
+    "且听风吟，静待花开。","千里之行，始于足下。",
+    "花车颠呀颠，纳西妲睁开眼。","莫愁前路无知己，天下谁人不识君。",
+    "浮世景色百千年依旧。","不管当下的境遇如何，提瓦特的星光永远闪烁。",
+  ];
+
+  function dim(y,m){ return new Date(y,m+1,0).getDate(); }
+
+  function update(){
+    const n = new Date();
+    const y=n.getFullYear(), mo=n.getMonth(), d=n.getDate(), dw=n.getDay();
+    const h=n.getHours(), mi=n.getMinutes(), s=n.getSeconds();
+
+    const sy=new Date(y,0,1), ey=new Date(y+1,0,1);
+    const yP=(n-sy)/(ey-sy);
+    const mP=(d-1+(h*3600+mi*60+s)/86400)/dim(y,mo);
+    const wP=((dw+6)%7+(h*3600+mi*60+s)/86400)/7;
+    const dP=(h*3600+mi*60+s)/86400;
+
+    document.getElementById('ry').style.strokeDashoffset = String((936*(1-yP)).toFixed(1));
+    document.getElementById('rm').style.strokeDashoffset = String((842*(1-mP)).toFixed(1));
+    document.getElementById('rw').style.strokeDashoffset = String((748*(1-wP)).toFixed(1));
+    document.getElementById('rd').style.strokeDashoffset = String((653*(1-dP)).toFixed(1));
+
+    document.getElementById('date').textContent =
+      `${y}年${mo+1}月${d}日 周${wk[dw]}`;
+    document.getElementById('daynum').textContent = d;
+    document.getElementById('time').textContent =
+      `${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }
+
+  (function(){
+    const n=new Date();
+    document.getElementById('quote').textContent =
+      quotes[(n.getFullYear()*1000+n.getMonth()*50+n.getDate())%quotes.length];
+  })();
+
+  update();
+  setInterval(update,1000);
+</script>
+</body>
+</html>
